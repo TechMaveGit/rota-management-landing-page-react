@@ -1,0 +1,104 @@
+name: Deploy Zavro Landing Page Production
+
+on:
+  push:
+    branches:
+      - zavro-production
+  workflow_dispatch:
+
+permissions:
+  id-token: write
+  contents: read
+
+concurrency:
+  group: zavro-landing-react-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/zavro-production'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    env:
+      AWS_REGION: eu-north-1
+      AWS_PAGER: ""
+      INSTANCE_ID: i-04493702c22a39a65
+      SSM_DOCUMENT: ZavroDeployLandingReact
+
+    steps:
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::806009658723:role/ZavroGitHubLandingReactDeployRole
+          aws-region: eu-north-1
+          role-session-name: GitHubLandingReact-${{ github.run_id }}
+
+      - name: Deploy Landing Page
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          COMMAND_ID=$(aws ssm send-command \
+            --document-name "$SSM_DOCUMENT" \
+            --document-version "1" \
+            --instance-ids "$INSTANCE_ID" \
+            --region "$AWS_REGION" \
+            --timeout-seconds 600 \
+            --comment "GitHub Landing React deployment $GITHUB_SHA" \
+            --query 'Command.CommandId' \
+            --output text)
+
+          echo "SSM Command ID: $COMMAND_ID"
+
+          for ((ATTEMPT=1; ATTEMPT<=240; ATTEMPT++)); do
+
+            if ! STATUS=$(aws ssm get-command-invocation \
+              --command-id "$COMMAND_ID" \
+              --instance-id "$INSTANCE_ID" \
+              --region "$AWS_REGION" \
+              --query 'Status' \
+              --output text 2>&1); then
+
+              if [[ "$STATUS" == *InvocationDoesNotExist* ]]; then
+                sleep 10
+                continue
+              fi
+
+              echo "$STATUS"
+              exit 1
+            fi
+
+            echo "Deployment status: $STATUS"
+
+            case "$STATUS" in
+              Success)
+                aws ssm get-command-invocation \
+                  --command-id "$COMMAND_ID" \
+                  --instance-id "$INSTANCE_ID" \
+                  --region "$AWS_REGION" \
+                  --query 'StandardOutputContent' \
+                  --output text
+
+                echo "Landing Page deployment successful."
+                exit 0
+                ;;
+
+              Failed|Cancelled|TimedOut|Cancelling)
+                aws ssm get-command-invocation \
+                  --command-id "$COMMAND_ID" \
+                  --instance-id "$INSTANCE_ID" \
+                  --region "$AWS_REGION" \
+                  --query '{Status:Status,Output:StandardOutputContent,Error:StandardErrorContent}' \
+                  --output json
+
+                echo "Deployment failed."
+                exit 1
+                ;;
+            esac
+
+            sleep 10
+          done
+
+          echo "Deployment status polling timed out."
+          exit 1
