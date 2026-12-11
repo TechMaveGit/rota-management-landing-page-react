@@ -2,8 +2,9 @@ import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Menu, X } from "lucide-react";
 import { useNavigate } from "react-router-dom";
+import { getSignInUrl } from "@/lib/env";
 
-const signInUrl = import.meta.env.VITE_SIGN_IN_URL?.trim() || "/login";
+const signInUrl = getSignInUrl();
 
 const Navbar = () => {
   const [isScrolled, setIsScrolled] = useState(false);

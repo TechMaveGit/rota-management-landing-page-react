@@ -2,6 +2,9 @@ import { CheckCircle, ArrowRight, Receipt, Calendar, CreditCard, Loader2 } from 
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useEffect, useState } from "react";
 import { checkTransactionStatus } from "@/store";
+import { getSignInUrl } from "@/lib/env";
+
+const loginUrl = getSignInUrl("https://rotamanagement.techmavegroup.com/");
 
 const PaymentSuccess = () => {
   const { state, search } = useLocation();
@@ -187,7 +190,7 @@ const PaymentSuccess = () => {
 
           <div className="space-y-3">
             <a
-              href="https://rotamanagement.techmavegroup.com/"
+              href={loginUrl}
               target="_blank"
               rel="noopener noreferrer"
               className="w-full bg-green-600 hover:bg-green-700 text-white rounded-xl py-3 px-4 flex items-center justify-center gap-2 font-medium transition-all duration-200 hover:shadow-md"
