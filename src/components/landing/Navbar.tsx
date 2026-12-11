@@ -3,6 +3,8 @@ import { Button } from "@/components/ui/button";
 import { Menu, X } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 
+const signInUrl = import.meta.env.VITE_SIGN_IN_URL?.trim() || "/login";
+
 const Navbar = () => {
   const [isScrolled, setIsScrolled] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
@@ -55,7 +57,7 @@ const Navbar = () => {
           <Button
             variant="ghost"
             className="w-full font-medium"
-            onClick={() => window.open('https://rotamanagement.techmavegroup.com', '_blank', 'noopener,noreferrer')}
+            onClick={() => window.open(signInUrl, "_blank", "noopener,noreferrer")}
           >
             Sign in
           </Button>
@@ -91,7 +93,7 @@ const Navbar = () => {
               <Button
                 variant="ghost"
                 className="w-full font-medium"
-                onClick={() => window.open('https://rotamanagement.techmavegroup.com', '_blank', 'noopener,noreferrer')}
+                onClick={() => window.open(signInUrl, "_blank", "noopener,noreferrer")}
               >
                 Sign in
               </Button>
